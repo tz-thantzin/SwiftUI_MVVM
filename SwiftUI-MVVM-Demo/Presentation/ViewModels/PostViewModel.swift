@@ -10,9 +10,9 @@ import Combine
 
 @MainActor
 final class PostViewModel: ObservableObject {
-    @Published var posts: [Post] = []
-    @Published var isLoading: Bool = false
-    @Published var errorMessage: String?
+    @Published private(set) var posts: [Post] = []
+    @Published private(set) var isLoading = false
+    @Published private(set) var errorMessage: String?
 
     private let postUseCase: PostUseCase
 
@@ -26,6 +26,10 @@ final class PostViewModel: ObservableObject {
         do {
             let result = try await postUseCase.getPosts()
             posts = result
+        } catch is CancellationError {
+            // The user left the screen or refreshed again.
+        } catch let error as URLError where error.code == .cancelled {
+            // URLSession reports a cancelled request with its own error.
         } catch {
             errorMessage = error.localizedDescription
         }

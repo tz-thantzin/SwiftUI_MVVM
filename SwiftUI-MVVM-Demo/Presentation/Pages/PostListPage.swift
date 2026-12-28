@@ -11,11 +11,11 @@ struct PostListPage: View {
     @StateObject private var vm = PostViewModel(postUseCase: PostUseCase())
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             Group {
                 if vm.isLoading && vm.posts.isEmpty {
                     ProgressView("Loading posts...")
-                } else if let err = vm.errorMessage {
+                } else if let err = vm.errorMessage, vm.posts.isEmpty {
                     VStack(spacing: 12) {
                         Text("Error")
                             .font(.title2)
@@ -35,6 +35,16 @@ struct PostListPage: View {
                     .listStyle(.plain)
                     .refreshable {
                         await vm.fetchPosts()
+                    }
+                    .safeAreaInset(edge: .bottom) {
+                        // Keeps the loaded posts visible when a refresh fails.
+                        if let err = vm.errorMessage {
+                            Text(err)
+                                .font(.footnote)
+                                .frame(maxWidth: .infinity)
+                                .padding()
+                                .background(.thinMaterial)
+                        }
                     }
                 }
             }
