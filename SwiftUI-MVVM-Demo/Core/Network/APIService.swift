@@ -8,26 +8,25 @@
 import Foundation
 
 final class APIService {
-    static let shared = APIService()
-    private init() {}
+    private let session: URLSession
 
-    /// Generic request that decodes JSON into T
-    func request<T: Decodable>(_ url: URL) async throws -> T {
-       
+    init(session: URLSession = .shared) {
+        self.session = session
+    }
+
+    /// Loads the JSON at `url` and decodes it.
+    func get<T: Decodable>(_ url: URL) async throws -> T {
         var request = URLRequest(url: url)
-        
-        request.httpMethod = "GET"
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await session.data(for: request)
 
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             throw APIError.invalidResponse
         }
 
         do {
-            let decoded = try JSONDecoder().decode(T.self, from: data)
-            return decoded
+            return try JSONDecoder().decode(T.self, from: data)
         } catch {
             throw APIError.decodingError(error)
         }
@@ -43,7 +42,7 @@ enum APIError: Error, LocalizedError {
         switch self {
         case .invalidURL: return "Invalid URL"
         case .invalidResponse: return "Invalid response from server"
-        case .decodingError(let e): return "Failed to decode: \(e.localizedDescription)"
+        case .decodingError(let error): return "Failed to decode: \(error.localizedDescription)"
         }
     }
 }

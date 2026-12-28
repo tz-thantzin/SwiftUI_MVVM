@@ -9,7 +9,7 @@ It has no third-party dependencies.
 - List and detail screens
 - Pull to refresh, which keeps the loaded posts when it fails
 - Loading and error states with a retry button
-- View model tests without network access
+- Tests for the view model and the API requests without network access
 
 ## Getting started
 
@@ -29,7 +29,7 @@ Choose a simulator and press **Run**.
 SwiftUI-MVVM-Demo
 ├── Core               API address and network requests
 ├── Data               Response models, data source and repository
-├── Domain             Post entity and use case
+├── Domain             Post entity, use case and repository protocol
 └── Presentation       Pages, views and view model
 ```
 
@@ -40,7 +40,7 @@ A request goes through these steps:
 3. `PostRepositoryImpl` loads `PostModel` values and turns them into `Post` entities.
 4. `PostViewModel` publishes the posts or an error, and the page updates.
 
-Each layer receives the one below it in its initializer. The tests use this to replace the network with a fake data source.
+`SwiftUI_MVVM_DemoApp` creates the objects and connects the layers. Each layer receives the one below it in its initializer, so the tests can replace the network.
 
 ## Tests
 

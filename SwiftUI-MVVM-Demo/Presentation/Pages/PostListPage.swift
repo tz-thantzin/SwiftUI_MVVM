@@ -8,55 +8,71 @@
 import SwiftUI
 
 struct PostListPage: View {
-    @StateObject private var vm = PostViewModel(postUseCase: PostUseCase())
+    let viewModel: PostViewModel
 
     var body: some View {
         NavigationStack {
-            Group {
-                if vm.isLoading && vm.posts.isEmpty {
-                    ProgressView("Loading posts...")
-                } else if let err = vm.errorMessage, vm.posts.isEmpty {
-                    VStack(spacing: 12) {
-                        Text("Error")
-                            .font(.title2)
-                        Text(err)
-                            .multilineTextAlignment(.center)
-                        Button("Retry") {
-                            Task { await vm.fetchPosts() }
-                        }
-                    }
-                    .padding()
-                } else {
-                    List(vm.posts) { post in
-                        NavigationLink(destination: PostDetailView(post: post)) {
-                            PostRowView(post: post)
-                        }
-                    }
-                    .listStyle(.plain)
-                    .refreshable {
-                        await vm.fetchPosts()
-                    }
-                    .safeAreaInset(edge: .bottom) {
-                        // Keeps the loaded posts visible when a refresh fails.
-                        if let err = vm.errorMessage {
-                            Text(err)
-                                .font(.footnote)
-                                .frame(maxWidth: .infinity)
-                                .padding()
-                                .background(.thinMaterial)
-                        }
-                    }
-                }
-            }
-            .navigationTitle("Posts")
+            content
+                .navigationTitle("Posts")
         }
         .task {
-            // initial fetch
-            await vm.fetchPosts()
+            await viewModel.fetchPosts()
         }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if !viewModel.posts.isEmpty {
+            postList
+        } else if viewModel.isLoading {
+            ProgressView("Loading posts...")
+        } else if let message = viewModel.errorMessage {
+            errorView(message)
+        } else {
+            postList
+        }
+    }
+
+    private var postList: some View {
+        List(viewModel.posts) { post in
+            NavigationLink(destination: PostDetailView(post: post)) {
+                PostRowView(post: post)
+            }
+        }
+        .listStyle(.plain)
+        .refreshable {
+            await viewModel.fetchPosts()
+        }
+        .safeAreaInset(edge: .bottom) {
+            // Keeps the loaded posts visible when a refresh fails.
+            if let message = viewModel.errorMessage {
+                Text(message)
+                    .font(.footnote)
+                    .frame(maxWidth: .infinity)
+                    .padding()
+                    .background(.thinMaterial)
+            }
+        }
+    }
+
+    private func errorView(_ message: String) -> some View {
+        VStack(spacing: 12) {
+            Text("Error")
+                .font(.title2)
+            Text(message)
+                .multilineTextAlignment(.center)
+            Button("Retry") {
+                Task { await viewModel.fetchPosts() }
+            }
+        }
+        .padding()
     }
 }
 
 #Preview {
-    PostListPage()
+    PostListPage(
+        viewModel: PostViewModel(
+            postUseCase: PostUseCase(repository: PostRepositoryImpl())
+        )
+    )
 }

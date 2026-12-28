@@ -8,9 +8,9 @@
 import Foundation
 
 // Matches JSONPlaceholder /posts
-struct PostModel: Identifiable, Decodable {
+struct PostModel: Decodable {
     let userId: Int
     let id: Int
-    let title: String 
+    let title: String
     let body: String
 }

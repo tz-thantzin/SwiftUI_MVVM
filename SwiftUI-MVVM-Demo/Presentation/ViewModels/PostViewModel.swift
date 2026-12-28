@@ -6,13 +6,14 @@
 //
 
 import Foundation
-import Combine
+import Observation
 
 @MainActor
-final class PostViewModel: ObservableObject {
-    @Published private(set) var posts: [Post] = []
-    @Published private(set) var isLoading = false
-    @Published private(set) var errorMessage: String?
+@Observable
+final class PostViewModel {
+    private(set) var posts: [Post] = []
+    private(set) var isLoading = false
+    private(set) var errorMessage: String?
 
     private let postUseCase: PostUseCase
 
@@ -22,10 +23,11 @@ final class PostViewModel: ObservableObject {
 
     func fetchPosts() async {
         isLoading = true
+        defer { isLoading = false }
         errorMessage = nil
+
         do {
-            let result = try await postUseCase.getPosts()
-            posts = result
+            posts = try await postUseCase.getPosts()
         } catch is CancellationError {
             // The user left the screen or refreshed again.
         } catch let error as URLError where error.code == .cancelled {
@@ -33,6 +35,5 @@ final class PostViewModel: ObservableObject {
         } catch {
             errorMessage = error.localizedDescription
         }
-        isLoading = false
     }
 }

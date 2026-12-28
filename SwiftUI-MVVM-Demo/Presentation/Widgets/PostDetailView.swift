@@ -9,6 +9,7 @@ import SwiftUI
 
 struct PostDetailView: View {
     let post: Post
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -16,7 +17,6 @@ struct PostDetailView: View {
                 Text("Author ID: \(post.userId)").font(.caption).foregroundStyle(.secondary)
                 Divider()
                 Text(post.body).font(.body)
-                Spacer()
             }
             .padding()
         }

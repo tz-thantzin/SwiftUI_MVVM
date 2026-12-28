@@ -12,10 +12,16 @@ protocol PostRemoteDataSourceProtocol {
 }
 
 final class PostRemoteDataSource: PostRemoteDataSourceProtocol {
+    private let api: APIService
+
+    init(api: APIService = APIService()) {
+        self.api = api
+    }
+
     func fetchPosts() async throws -> [PostModel] {
         guard let url = URL(string: APIConstants.baseURL + APIConstants.postsPath) else {
             throw APIError.invalidURL
         }
-        return try await APIService.shared.request(url)
+        return try await api.get(url)
     }
 }

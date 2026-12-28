@@ -71,3 +71,65 @@ struct PostModelTests {
         #expect(posts.first?.title == "Title")
     }
 }
+
+/// Answers every request with the status code from its address.
+private final class StatusURLProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url,
+              let statusCode = Int(url.lastPathComponent),
+              let response = HTTPURLResponse(
+                url: url, statusCode: statusCode, httpVersion: nil, headerFields: nil
+              )
+        else { return }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data("[1, 2]".utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+}
+
+@MainActor
+struct APIServiceTests {
+    private let api: APIService
+
+    init() {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StatusURLProtocol.self]
+        api = APIService(session: URLSession(configuration: configuration))
+    }
+
+    @Test func decodesASuccessfulResponse() async throws {
+        let numbers: [Int] = try await api.get(#require(URL(string: "https://example.com/200")))
+
+        #expect(numbers == [1, 2])
+    }
+
+    @Test func rejectsAnErrorStatus() async throws {
+        let url = try #require(URL(string: "https://example.com/500"))
+
+        let error = await #expect(throws: APIError.self) {
+            let _: [Int] = try await self.api.get(url)
+        }
+        guard case .invalidResponse = error else {
+            Issue.record("Expected invalidResponse, got \(String(describing: error))")
+            return
+        }
+    }
+
+    @Test func reportsAnUnexpectedBody() async throws {
+        let url = try #require(URL(string: "https://example.com/200"))
+
+        let error = await #expect(throws: APIError.self) {
+            let _: [String] = try await self.api.get(url)
+        }
+        guard case .decodingError = error else {
+            Issue.record("Expected decodingError, got \(String(describing: error))")
+            return
+        }
+    }
+}

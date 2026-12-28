@@ -9,9 +9,13 @@ import SwiftUI
 
 @main
 struct SwiftUI_MVVM_DemoApp: App {
+    @State private var viewModel = PostViewModel(
+        postUseCase: PostUseCase(repository: PostRepositoryImpl())
+    )
+
     var body: some Scene {
         WindowGroup {
-            PostListPage()
-        } 
+            PostListPage(viewModel: viewModel)
+        }
     }
 }
